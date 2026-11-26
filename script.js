@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Мебель София. Первый экран + квиз-калькулятор
+   Мебель София. Интерактив сайта и квиз-калькулятор
    Без зависимостей. Заявка уходит в WhatsApp, ключей и токенов в коде нет
    ========================================================================== */
 
@@ -9,8 +9,8 @@
   var WA_PHONE = '79182328969';
   var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ------------------------------------------------------- Метрика ------ */
-  /* window.METRIKA_ID задаётся вместе со счётчиком на этапе 2 */
+  /* ------------------------------------------------------------ Метрика */
+
   function goal(name) {
     try {
       if (typeof window.ym === 'function' && window.METRIKA_ID) {
@@ -24,134 +24,219 @@
     if (el) goal(el.getAttribute('data-goal'));
   });
 
-  /* ------------------------------------------------------- UTM-метки ---- */
+  /* ---------------------------------------------------------- UTM-метки */
 
   var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 
-  function saveUtm() {
+  (function saveUtm() {
     var q = new URLSearchParams(location.search);
-    var found = {};
-    var has = false;
+    var found = {}, has = false;
     UTM_KEYS.forEach(function (k) {
       var v = q.get(k);
       if (v) { found[k] = v; has = true; }
     });
-    if (has) {
-      try { sessionStorage.setItem('sofia_utm', JSON.stringify(found)); } catch (e) {}
-    }
-  }
+    if (has) { try { sessionStorage.setItem('sofia_utm', JSON.stringify(found)); } catch (e) {} }
+  })();
 
   function readUtm() {
     try { return JSON.parse(sessionStorage.getItem('sofia_utm') || '{}'); }
     catch (e) { return {}; }
   }
 
-  saveUtm();
+  /* ------------------------------------------- шапка, появление блоков */
 
-  /* ------------------------------------------------------- логотип ------ */
-  /* как только в img/ появится logo.png, он сам заменит текстовый логотип */
-
-  var slot = document.getElementById('logoSlot');
-  if (slot) {
-    var probe = new Image();
-    probe.onload = function () {
-      slot.innerHTML = '<img src="img/logo.png" alt="Мебель София" width="160" height="48">';
-    };
-    probe.src = 'img/logo.png';
-  }
-
-  /* ------------------------------------------------- липкая кнопка ------ */
-
-  var sticky = document.getElementById('stickyCta');
+  var header = document.getElementById('siteHeader');
   var hero = document.querySelector('.hero');
+  var sticky = document.getElementById('stickyCta');
 
-  if (sticky && hero && 'IntersectionObserver' in window) {
-    sticky.hidden = false;
-    new IntersectionObserver(function (entries) {
-      sticky.classList.toggle('is-on', !entries[0].isIntersecting);
-    }, { rootMargin: '-85% 0px 0px 0px' }).observe(hero);
+  if ('IntersectionObserver' in window) {
+    if (hero) {
+      new IntersectionObserver(function (entries) {
+        var passed = !entries[0].isIntersecting;
+        header.classList.toggle('is-stuck', passed);
+        if (sticky) {
+          sticky.hidden = false;
+          sticky.classList.toggle('is-on', passed);
+        }
+      }, { rootMargin: '-80% 0px 0px 0px' }).observe(hero);
+    }
+
   }
 
-  /* ============================================== план кухни (чертёж) === */
+  /* показываем блоки по мере прокрутки, включая те, что проскочили вверх */
+  (function reveals() {
+    var left = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
 
+    if (REDUCED || !('requestAnimationFrame' in window)) {
+      left.forEach(function (el) { el.classList.add('is-in'); });
+      return;
+    }
+
+    left.forEach(function (el, i) {
+      el.style.transitionDelay = (Math.min(i % 4, 3) * 60) + 'ms';
+    });
+
+    var ticking = false;
+    function check() {
+      ticking = false;
+      var limit = window.innerHeight * .92;
+      left = left.filter(function (el) {
+        if (el.getBoundingClientRect().top > limit) return true;
+        el.classList.add('is-in');
+        return false;
+      });
+      if (!left.length) window.removeEventListener('scroll', onScroll);
+    }
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(check);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    check();
+  })();
+
+  /* ================================================= чертежи для квиза */
+
+  /* Прямоугольники и круги в системе координат 140 x 100 */
   var SHAPES = {
-    straight: 'M8 8 H132 V19 H8 Z',
-    corner:   'M8 8 H132 V19 H19 V66 H8 Z',
-    p:        'M8 8 H132 V66 H121 V19 H19 V66 H8 Z',
-    island:   'M8 8 H132 V19 H8 Z'
+    'Кухня': {
+      'Прямая':        [[8,8,124,11]],
+      'Угловая':       [[8,8,124,11], [8,8,11,58]],
+      'П-образная':    [[8,8,124,11], [8,8,11,58], [121,8,11,58]],
+      'С островом':    [[8,8,124,11], [48,44,44,16]],
+      'Пока не знаю':  [[8,8,124,11,'dash']]
+    },
+    'Диван': {
+      'Прямой':        [[18,32,104,8], [18,40,104,22]],
+      'Угловой':       [[18,20,104,8], [18,28,104,22], [18,28,26,52]],
+      'Раскладной':    [[18,24,104,8], [18,32,104,22], [18,54,104,20,'dash']],
+      'Пока не знаю':  [[18,32,104,30,'dash']]
+    },
+    'Кровать': {
+      'Кровать':             [[36,12,68,76], [41,17,27,12], [72,17,27,12]],
+      'Матрас':              [[30,20,80,60], [30,34,80,0], [30,48,80,0], [30,62,80,0]],
+      'Кровать с матрасом':  [[36,12,68,76], [41,17,27,12], [72,17,27,12]],
+      'Спальный гарнитур':   [[46,20,48,56], [50,24,18,9], [72,24,18,9], [20,20,20,16], [100,20,20,16], [20,82,100,12]]
+    },
+    'Матрас': {
+      'Односпальный 80 на 200':  [[46,14,48,72]],
+      'Полуторный 140 на 200':   [[38,14,64,72]],
+      'Двуспальный 160 на 200':  [[32,14,76,72]],
+      'Нужен свой размер':       [[32,14,76,72,'dash']]
+    },
+    'Шкафы и комоды': {
+      'Шкаф':             [[20,8,100,22]],
+      'Комод':            [[44,8,52,18]],
+      'Прихожая':         [[8,8,124,18], [8,8,18,52]],
+      'Туалетный столик': [[46,8,48,16], {cx:70, cy:40, r:13}]
+    },
+    'Детская': {
+      'Кровать':          [[40,30,60,46], [45,34,22,10], [71,34,22,10]],
+      'Шкаф':             [[20,8,100,22]],
+      'Стол':             [[36,8,68,18]],
+      'Комната целиком':  [[8,8,44,20], [62,8,70,18], [8,44,38,46], [96,52,36,38]]
+    }
   };
 
-  /* opts: shape, dim (подпись длины), mat (цвет фасада), card (рисунок для карточки) */
+  /* Узнаваемые рисунки предметов для первого шага */
+  var ICONS = {
+    'Кухня':
+      '<path class="plan-line" d="M14 58h112v30H14zM52 58v30M90 58v30M10 56h120"/>' +
+      '<path class="plan-line" d="M14 14h36v26H14zM90 14h36v26H90zM58 40l5-22h18l5 22z"/>' +
+      '<path class="plan-line" d="M44 70h4M58 70h4M96 70h4"/>',
+    'Диван':
+      '<path class="plan-line" d="M24 36h92v16H24zM16 44h108v22H16zM16 44h10v26H16zM114 44h10v26h-10z"/>' +
+      '<path class="plan-line" d="M22 70v6M118 70v6"/>',
+    'Кровать':
+      '<path class="plan-line" d="M18 24h11v46H18zM29 46h94v16H29zM29 62h94v8H29z"/>' +
+      '<path class="plan-line" d="M34 38h24v8H34zM33 70v6M119 70v6"/>',
+    'Матрас':
+      '<rect class="plan-line" x="18" y="36" width="104" height="30" rx="6"/>' +
+      '<path class="plan-line" d="M18 51h104"/>' +
+      '<path class="plan-line" d="M40 41v6M62 41v6M84 41v6M104 41v6M40 56v6M62 56v6M84 56v6M104 56v6"/>',
+    'Шкафы и комоды':
+      '<path class="plan-line" d="M34 12h72v72H34zM70 12v72"/>' +
+      '<path class="plan-line" d="M64 46v8M76 46v8M40 84v6M100 84v6"/>',
+    'Детская':
+      '<path class="plan-line" d="M24 14v72M116 14v72M24 36h92v10H24zM24 66h92v10H24z"/>' +
+      '<path class="plan-line" d="M24 26h92M56 46v20M68 46v20M56 54h12"/>'
+  };
+
   function planSvg(opts) {
     opts = opts || {};
-    var s = opts.shape;
-    var fill = opts.mat || 'var(--mat-none)';
-    var g = ['<rect class="plan-wall" x="8" y="8" width="124" height="72"/>'];
 
-    if (s && SHAPES[s]) {
-      g.push('<path class="plan-run" d="' + SHAPES[s] + '" style="fill:' + fill + '"/>');
-      if (s === 'island') {
-        g.push('<rect class="plan-run" x="48" y="44" width="44" height="16" style="fill:' + fill + '"/>');
-      }
-    } else if (s === 'unknown') {
-      g.push('<path class="plan-run" d="M8 8 H132 V19 H8 Z" style="fill:' + fill + '" stroke-dasharray="3 3"/>');
-      g.push('<text class="plan-hint" x="70" y="50" text-anchor="middle">?</text>');
+    if (opts.icon && ICONS[opts.icon]) {
+      return '<svg viewBox="0 0 140 100" aria-hidden="true">' + ICONS[opts.icon] + '</svg>';
     }
 
-    if (opts.dim) {
-      g.push('<path class="plan-dim" d="M8 90 H132 M8 86.5 V93.5 M132 86.5 V93.5"/>');
-      g.push('<rect x="48" y="85" width="44" height="10" style="fill:var(--paper)"/>');
-      g.push('<text class="plan-label" x="70" y="92.4" text-anchor="middle">' + opts.dim + '</text>');
+    var items = opts.items || null;
+    var g = ['<rect class="plan-wall" x="6" y="6" width="128" height="88" rx="1"/>'];
+
+    if (items) {
+      items.forEach(function (it) {
+        if (it.r) {
+          g.push('<circle class="plan-line" cx="' + it.cx + '" cy="' + it.cy + '" r="' + it.r + '"/>');
+          return;
+        }
+        var dash = it[4] === 'dash' ? ' stroke-dasharray="3 3"' : '';
+        if (it[3] === 0) {
+          g.push('<path class="plan-line" d="M' + it[0] + ' ' + it[1] + ' h' + it[2] + '"' + dash + '/>');
+        } else {
+          g.push('<rect class="plan-fill" x="' + it[0] + '" y="' + it[1] + '" width="' + it[2] + '" height="' + it[3] + '" rx="1"' + dash + '/>');
+        }
+      });
+    } else if (!opts.card) {
+      g.push('<text class="plan-hint" x="70" y="52" text-anchor="middle">чертёж соберётся по ответам</text>');
     }
 
-    if (!s && !opts.card) {
-      g.push('<text class="plan-hint" x="70" y="48" text-anchor="middle">план соберётся по ответам</text>');
+    var h = 100;
+    if (opts.label) {
+      h = 112;
+      g.push('<path class="plan-dim" d="M6 104 H134 M6 100.5 V107.5 M134 100.5 V107.5"/>');
+      g.push('<rect x="26" y="99" width="88" height="10" style="fill:var(--paper)"/>');
+      g.push('<text class="plan-label" x="70" y="106.4" text-anchor="middle">' + opts.label + '</text>');
     }
 
-    return '<svg viewBox="0 0 140 ' + (opts.card ? 88 : 100) + '" role="img" aria-hidden="true">' + g.join('') + '</svg>';
+    return '<svg viewBox="0 0 140 ' + h + '" aria-hidden="true">' + g.join('') + '</svg>';
   }
 
-  /* ====================================================== шаги квиза === */
+  /* ======================================================= шаги квиза */
+
+  var CATS = ['Кухня', 'Диван', 'Кровать', 'Матрас', 'Шкафы и комоды', 'Детская'];
+
+  var STEP2 = {
+    'Кухня':           { title: 'Какая форма кухни?',        kind: 'plan' },
+    'Диван':           { title: 'Какой диван нужен?',        kind: 'plan' },
+    'Кровать':         { title: 'Что именно подобрать?',     kind: 'plan' },
+    'Матрас':          { title: 'Какой размер матраса?',     kind: 'rows' },
+    'Шкафы и комоды':  { title: 'Что нужно сделать?',        kind: 'plan' },
+    'Детская':         { title: 'Что нужно в детскую?',      kind: 'plan' }
+  };
 
   var STEPS = [
     {
-      key: 'shape',
-      title: 'Какая форма кухни?',
+      key: 'cat',
+      title: 'Что подбираем?',
       kind: 'plan',
-      options: [
-        { v: 'Прямая',       shape: 'straight' },
-        { v: 'Угловая',      shape: 'corner' },
-        { v: 'П-образная',   shape: 'p' },
-        { v: 'С островом',   shape: 'island' },
-        { v: 'Пока не знаю', shape: 'unknown' }
-      ]
+      options: CATS.map(function (c) { return { v: c, icon: c }; })
     },
+    { key: 'kind', title: '', kind: 'plan', options: [] },
     {
-      key: 'len',
-      title: 'Примерная длина?',
+      key: 'made',
+      title: 'Готовая модель или по вашим размерам?',
       kind: 'rows',
       options: [
-        { v: 'До 2 м',                dim: 'до 2 м' },
-        { v: '2–3 м',                 dim: '2–3 м' },
-        { v: '3–4 м',                 dim: '3–4 м' },
-        { v: 'Больше 4 м',            dim: 'больше 4 м' },
-        { v: 'Не знаю, нужен замер',  dim: 'нужен замер' }
-      ]
-    },
-    {
-      key: 'facade',
-      title: 'Фасады?',
-      kind: 'swatch',
-      options: [
-        { v: 'ЛДСП',          mat: 'var(--mat-ldsp)' },
-        { v: 'МДФ в плёнке',  mat: 'var(--mat-mdf)' },
-        { v: 'Эмаль',         mat: 'var(--mat-enamel)' },
-        { v: 'Пока не знаю, нужна консультация', mat: 'var(--mat-none)' }
+        { v: 'Готовая модель со склада', note: 'Выйдет дешевле и быстрее' },
+        { v: 'По моим размерам',         note: 'Подгоним под нишу и планировку' },
+        { v: 'Нужен совет',              note: 'Подскажем, что выгоднее в вашем случае' }
       ]
     },
     {
       key: 'when',
-      title: 'Когда нужна кухня?',
+      title: 'Когда нужна мебель?',
       kind: 'rows',
       options: [
         { v: 'Как можно скорее' },
@@ -160,11 +245,7 @@
         { v: 'Пока присматриваюсь' }
       ]
     },
-    {
-      key: 'contact',
-      title: 'Куда отправить расчёт?',
-      kind: 'form'
-    }
+    { key: 'contact', title: 'Куда отправить расчёт?', kind: 'form' }
   ];
 
   var state = {};
@@ -178,25 +259,39 @@
   var backBtn = document.getElementById('quizBack');
   var lastFocus = null;
 
-  /* ------------------------------------------------------- отрисовка ---- */
+  function stepConfig(i) {
+    var cfg = STEPS[i];
+    if (cfg.key !== 'kind') return cfg;
 
-  function pickedOption(key) {
-    var cfg = STEPS.filter(function (s) { return s.key === key; })[0];
-    if (!cfg || !cfg.options) return null;
-    var chosen = state[key];
-    return cfg.options.filter(function (o) { return o.v === chosen; })[0] || null;
+    var cat = state.cat || 'Кухня';
+    var meta = STEP2[cat];
+    return {
+      key: 'kind',
+      title: meta.title,
+      kind: meta.kind,
+      options: Object.keys(SHAPES[cat]).map(function (k) {
+        return { v: k, items: SHAPES[cat][k] };
+      })
+    };
   }
 
   function drawPlan() {
-    var shapeOpt = pickedOption('shape');
-    var lenOpt = pickedOption('len');
-    var facOpt = pickedOption('facade');
+    var cat = state.cat;
+    var items = null;
 
-    planBox.innerHTML = planSvg({
-      shape: shapeOpt ? shapeOpt.shape : null,
-      dim: lenOpt ? lenOpt.dim : null,
-      mat: facOpt ? facOpt.mat : null
-    });
+    /* пока не выбрана разновидность, показываем сам предмет, дальше чертёж */
+    if (cat && !state.kind) {
+      planBox.innerHTML = planSvg({ icon: cat });
+      return;
+    }
+    if (cat && SHAPES[cat][state.kind]) items = SHAPES[cat][state.kind];
+
+    var label = '';
+    if (state.made === 'По моим размерам') label = 'по вашим размерам';
+    else if (state.made === 'Готовая модель со склада') label = 'готовая модель';
+    else if (state.made === 'Нужен совет') label = 'подберём вместе';
+
+    planBox.innerHTML = planSvg({ items: items, label: label });
   }
 
   function drawTop() {
@@ -213,28 +308,24 @@
       cfg.options.forEach(function (o) {
         html += '<button class="q-card' + (state[cfg.key] === o.v ? ' is-picked' : '') +
                 '" type="button" data-v="' + o.v + '">' +
-                planSvg({ shape: o.shape, card: true }) +
+                planSvg({ items: o.items, icon: o.icon, card: true }) +
                 '<span>' + o.v + '</span></button>';
       });
-      html += '</div>';
-      return html;
+      return html + '</div>';
     }
 
     html += '<div class="q-rows">';
     cfg.options.forEach(function (o) {
-      var sw = cfg.kind === 'swatch'
-        ? '<span class="q-swatch" style="background:' + o.mat + '"></span>'
-        : '';
       html += '<button class="q-row' + (state[cfg.key] === o.v ? ' is-picked' : '') +
-              '" type="button" data-v="' + o.v + '">' + sw +
-              '<span>' + o.v + '</span></button>';
+              '" type="button" data-v="' + o.v + '"><span>' + o.v +
+              (o.note ? '<span class="q-row-note">' + o.note + '</span>' : '') +
+              '</span></button>';
     });
-    html += '</div>';
-    return html;
+    return html + '</div>';
   }
 
   function render() {
-    var cfg = STEPS[step];
+    var cfg = stepConfig(step);
     drawTop();
     drawPlan();
 
@@ -261,7 +352,7 @@
           '</div>' +
           '<label class="q-consent" id="consentWrap">' +
             '<input type="checkbox" id="fConsent" required>' +
-            /* УТОЧНИТЬ: ссылка на политику конфиденциальности (этап 2) */
+            /* УТОЧНИТЬ: ссылка на политику конфиденциальности */
             '<span>Согласен на обработку персональных данных и с <a href="#" target="_blank" rel="noopener">политикой конфиденциальности</a></span>' +
           '</label>' +
           '<p class="q-err" id="quizErr" hidden></p>' +
@@ -271,12 +362,10 @@
       inner += optionsMarkup(cfg);
     }
 
-    inner += '</div>';
-    body.innerHTML = inner;
+    body.innerHTML = inner + '</div>';
     body.scrollTop = 0;
 
-    var stepEl = body.querySelector('.q-step');
-    if (!REDUCED) stepEl.classList.add('is-in');
+    if (!REDUCED) body.querySelector('.q-step').classList.add('is-in');
 
     if (cfg.kind === 'form') {
       bindForm();
@@ -292,18 +381,19 @@
   }
 
   function choose(key, value, btn) {
+    if (key === 'cat' && state.cat !== value) state.kind = null;
     state[key] = value;
+
     body.querySelectorAll('[data-v]').forEach(function (b) { b.classList.remove('is-picked'); });
     btn.classList.add('is-picked');
     drawPlan();
 
-    var wait = REDUCED ? 0 : 230;
     setTimeout(function () {
       if (step < STEPS.length - 1) { step++; render(); }
-    }, wait);
+    }, REDUCED ? 0 : 230);
   }
 
-  /* ------------------------------------------------- телефон и форма ---- */
+  /* -------------------------------------------------- телефон и форма */
 
   function maskTel(raw) {
     var d = raw.replace(/\D/g, '');
@@ -329,13 +419,11 @@
     var err = document.getElementById('quizErr');
 
     tel.addEventListener('input', function () {
-      var pos = tel.selectionStart === tel.value.length;
+      var atEnd = tel.selectionStart === tel.value.length;
       tel.value = maskTel(tel.value);
-      if (pos) tel.setSelectionRange(tel.value.length, tel.value.length);
+      if (atEnd) tel.setSelectionRange(tel.value.length, tel.value.length);
     });
-    tel.addEventListener('focus', function () {
-      if (!tel.value) tel.value = '+7 (';
-    });
+    tel.addEventListener('focus', function () { if (!tel.value) tel.value = '+7 ('; });
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -362,22 +450,21 @@
       state.name = name.value.trim();
       state.tel = tel.value;
       state.way = (form.querySelector('input[name="way"]:checked') || {}).value || 'WhatsApp';
-
       submit();
     });
   }
 
-  /* ------------------------------------------------------- отправка ---- */
+  /* ----------------------------------------------------------- заявка */
 
   function leadText() {
     var parts = ['Заявка с сайта.'];
-    var kitchen = [];
+    var what = [];
 
-    if (state.shape)  kitchen.push(state.shape.toLowerCase());
-    if (state.len)    kitchen.push(state.len.toLowerCase());
-    if (state.facade) kitchen.push('фасады ' + state.facade);
-    if (kitchen.length) parts.push('Кухня: ' + kitchen.join(', ') + '.');
-    if (state.when)   parts.push('Срок: ' + state.when.toLowerCase() + '.');
+    if (state.cat) what.push(state.cat.toLowerCase());
+    if (state.kind) what.push(state.kind.toLowerCase());
+    if (what.length) parts.push('Нужно: ' + what.join(', ') + '.');
+    if (state.made) parts.push(state.made + '.');
+    if (state.when) parts.push('Срок: ' + state.when.toLowerCase() + '.');
 
     parts.push('Имя: ' + state.name + ', телефон: ' + state.tel + ', связь: ' + state.way + '.');
 
@@ -393,11 +480,8 @@
   function submit() {
     var url = 'https://wa.me/' + WA_PHONE + '?text=' + encodeURIComponent(leadText());
 
-    /* открываем WhatsApp в новой вкладке, страница с благодарностью остаётся */
     var a = document.createElement('a');
-    a.href = url;
-    a.target = '_blank';
-    a.rel = 'noopener';
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -420,12 +504,15 @@
       '</div>';
   }
 
-  /* ------------------------------------------------ открыть и закрыть --- */
+  /* ------------------------------------------------ открыть и закрыть */
 
-  function openQuiz() {
+  function openQuiz(cat) {
     lastFocus = document.activeElement;
     state = {};
     step = 0;
+
+    if (cat && SHAPES[cat]) { state.cat = cat; step = 1; }
+
     quiz.hidden = false;
     document.body.classList.add('is-locked');
     render();
@@ -440,14 +527,18 @@
   function closeQuiz() {
     quiz.classList.remove('is-on');
     document.body.classList.remove('is-locked');
-    var wait = REDUCED ? 0 : 240;
-    setTimeout(function () { quiz.hidden = true; }, wait);
+    setTimeout(function () { quiz.hidden = true; }, REDUCED ? 0 : 240);
     if (lastFocus) lastFocus.focus({ preventScroll: true });
   }
 
   document.addEventListener('click', function (e) {
-    if (e.target.closest('[data-quiz-open]')) { e.preventDefault(); openQuiz(); }
-    else if (e.target.closest('[data-quiz-close]')) { closeQuiz(); }
+    var opener = e.target.closest('[data-quiz-open]');
+    if (opener) {
+      e.preventDefault();
+      openQuiz(opener.getAttribute('data-cat'));
+      return;
+    }
+    if (e.target.closest('[data-quiz-close]')) closeQuiz();
   });
 
   backBtn.addEventListener('click', function () {
@@ -465,8 +556,7 @@
         return !el.hidden && el.offsetParent !== null;
       });
       if (!live.length) return;
-      var first = live[0];
-      var last = live[live.length - 1];
+      var first = live[0], last = live[live.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
