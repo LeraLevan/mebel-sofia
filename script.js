@@ -98,6 +98,81 @@
     check();
   })();
 
+  /* ------------------------------------------------------ лента отзывов */
+
+  (function reviews() {
+    var track = document.getElementById('revTrack');
+    if (!track) return;
+
+    var bar = document.getElementById('revProgress');
+    var prev = document.getElementById('revPrev');
+    var next = document.getElementById('revNext');
+    var cards = track.children;
+
+    function step() {
+      if (cards.length < 2) return track.clientWidth;
+      return cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left;
+    }
+
+    function paint() {
+      var max = track.scrollWidth - track.clientWidth;
+      var share = track.clientWidth / track.scrollWidth;
+      var pos = max > 0 ? track.scrollLeft / max : 0;
+
+      bar.style.width = (share * 100) + '%';
+      bar.style.transform = 'translateX(' + (pos * (100 / share - 100)) + '%)';
+
+      if (prev) prev.disabled = track.scrollLeft < 8;
+      if (next) next.disabled = track.scrollLeft > max - 8;
+    }
+
+    function slide(dir) {
+      track.scrollBy({ left: dir * step(), behavior: REDUCED ? 'auto' : 'smooth' });
+    }
+
+    if (prev) prev.addEventListener('click', function () { slide(-1); });
+    if (next) next.addEventListener('click', function () { slide(1); });
+
+    var ticking = false;
+    track.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; paint(); });
+    }, { passive: true });
+
+    window.addEventListener('resize', paint, { passive: true });
+
+    /* перетаскивание мышью, чтобы лента листалась и на десктопе */
+    var down = false, startX = 0, startLeft = 0, moved = 0;
+
+    track.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch') return;
+      down = true; moved = 0;
+      startX = e.clientX;
+      startLeft = track.scrollLeft;
+      track.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      var dx = e.clientX - startX;
+      moved = Math.abs(dx);
+      if (moved > 4) {
+        track.style.scrollSnapType = 'none';
+        track.scrollLeft = startLeft - dx;
+      }
+    });
+
+    window.addEventListener('pointerup', function () {
+      if (!down) return;
+      down = false;
+      track.style.cursor = '';
+      track.style.scrollSnapType = '';
+    });
+
+    paint();
+  })();
+
   /* ================================================= чертежи для квиза */
 
   /* Прямоугольники и круги в системе координат 140 x 100 */
