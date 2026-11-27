@@ -98,6 +98,31 @@
     check();
   })();
 
+  /* ------------------------------------- ползунок прокрутки со стикером */
+
+  (function scrollMark() {
+    var box = document.getElementById('scrollMark');
+    if (!box) return;
+
+    var dot = document.getElementById('scrollMarkDot');
+
+    function paint() {
+      if (getComputedStyle(box).display === 'none') return;   /* на телефоне скрыт */
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var pos = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      dot.style.transform = 'translateY(' + (pos * (box.clientHeight - dot.offsetHeight)) + 'px)';
+    }
+
+    window.addEventListener('scroll', paint, { passive: true });
+    window.addEventListener('resize', paint, { passive: true });
+
+    dot.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+    });
+
+    paint();
+  })();
+
   /* -------------------------------------------------- кружок связи (FAB) */
 
   (function contactFab() {
