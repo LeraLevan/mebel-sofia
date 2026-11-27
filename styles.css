@@ -115,6 +115,24 @@ a{ color:inherit }
 .icon-btn-wa{ color:var(--gold-soft) }
 .icon-btn-text{ display:none }
 
+.soc-btn{
+  width:38px; height:38px; flex:none;
+  display:grid; place-items:center;
+  border:1px solid rgba(255,255,255,.28);
+  border-radius:var(--r);
+  background:rgba(6,33,26,.3);
+  color:var(--white);
+  transition:border-color .2s, background .2s, color .2s;
+}
+.soc-btn:hover{ border-color:var(--gold); color:var(--gold-soft); background:rgba(6,33,26,.55) }
+.soc-btn svg{ width:19px; height:19px; fill:currentColor }
+.soc-btn .ic-stroke{ fill:none; stroke:currentColor; stroke-width:1.6 }
+
+/* на телефоне в шапке только соцсети: связь вынесена в кружок снизу */
+@media (max-width:899px){
+  .header-actions .icon-btn{ display:none }
+}
+
 /* --------------------------------------------------------- первый экран */
 
 .hero{
@@ -270,6 +288,22 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
 
 /* ----------------------------------------------------------------- цены */
 
+.pricecards{ display:grid; gap:14px }
+
+.pricecard{
+  background:var(--white);
+  border:1px solid var(--line); border-radius:var(--r-lg);
+  overflow:hidden;
+}
+.pricecard img{ width:100%; height:auto; aspect-ratio:3/2; object-fit:cover }
+.pricecard-body{ padding:18px 20px 20px }
+.pricecard h3{ margin:0 0 8px; font:500 24px/1.18 var(--serif) }
+.pricecard p{ margin:0; font-size:14px; line-height:1.55; color:var(--muted) }
+.pricecard-sum{
+  margin-top:12px !important;
+  font:700 17px/1 var(--sans); color:var(--green) !important;
+}
+
 .price-groups{ display:grid; gap:26px }
 
 .price-group-name{
@@ -340,12 +374,14 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
   border:1px solid var(--line); border-radius:var(--r-lg);
 }
 
+/* зелёный овал с тем, что получает покупатель */
 .rev-doubt{
-  margin:0 0 14px; padding-bottom:13px;
-  border-bottom:1px solid var(--line);
-  font:500 20px/1.22 var(--serif);
-  color:var(--green);
-  text-wrap:balance;
+  align-self:flex-start;
+  margin:0 0 16px; padding:9px 18px;
+  background:var(--green); color:var(--white);
+  border-radius:999px;
+  font:600 13.5px/1.3 var(--sans);
+  letter-spacing:.005em;
 }
 
 .rev blockquote{ margin:0; flex:1 1 auto; font-size:15px; line-height:1.6 }
@@ -459,14 +495,79 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
 }
 .sticky-cta.is-on{ transform:none }
 .sticky-cta[hidden]{ display:none }
+.sticky-cta .btn{ padding-right:78px }   /* место под кружок связи */
 
-.sticky-wa{
-  flex:none; width:54px; height:54px;
-  display:grid; place-items:center;
-  border:1px solid var(--line); border-radius:var(--r);
-  color:var(--green); background:var(--white);
+/* ------------------------------------------------- кружок связи (FAB) */
+
+.fab{
+  position:fixed; z-index:45;
+  right:14px; bottom:calc(10px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; align-items:flex-end; gap:10px;
+  pointer-events:none;              /* мёртвой зоны вокруг кнопки нет */
 }
-.sticky-wa svg{ width:24px; height:24px; fill:currentColor }
+.fab > *{ pointer-events:auto }
+
+.fab-btn{
+  position:relative;
+  width:56px; height:56px;
+  display:grid; place-items:center;
+  background:var(--green); color:var(--white);
+  border:0; border-radius:50%;
+  cursor:pointer;
+  box-shadow:0 14px 30px -12px rgba(6,33,26,.8);
+  transition:background .2s, transform .2s;
+}
+.fab-btn:hover{ background:var(--green-dark) }
+.fab-btn svg{ width:24px; height:24px; fill:currentColor; grid-area:1/1 }
+.fab-btn .ic-stroke{ fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round }
+.fab-ic-close{ opacity:0; transform:rotate(-45deg); transition:opacity .2s, transform .2s }
+.fab-ic-open{ opacity:1; transition:opacity .2s, transform .2s }
+.fab.is-open .fab-ic-open{ opacity:0; transform:rotate(45deg) }
+.fab.is-open .fab-ic-close{ opacity:1; transform:none }
+
+/* тихий пульс, чтобы кнопку заметили */
+.fab-ring{
+  position:absolute; inset:0;
+  border-radius:50%;
+  border:2px solid var(--gold);
+  opacity:0;
+  animation:fabPulse 2.8s ease-out infinite;
+}
+.fab.is-open .fab-ring{ animation:none; opacity:0 }
+@keyframes fabPulse{
+  0%   { transform:scale(1);    opacity:.75 }
+  70%  { transform:scale(1.55); opacity:0 }
+  100% { transform:scale(1.55); opacity:0 }
+}
+
+.fab-menu{
+  display:flex; flex-direction:column; align-items:flex-end; gap:8px;
+}
+.fab-menu[hidden]{ display:none }
+
+.fab-item{
+  display:inline-flex; align-items:center; gap:10px;
+  height:46px; padding:0 16px 0 12px;
+  background:var(--white); color:var(--ink);
+  border:1px solid var(--line); border-radius:999px;
+  text-decoration:none; font-size:14.5px; font-weight:600;
+  box-shadow:0 12px 26px -16px rgba(6,33,26,.7);
+  transform:translateY(8px); opacity:0;
+  animation:fabItem .22s ease forwards;
+}
+.fab-item:nth-child(2){ animation-delay:.05s }
+.fab-item:nth-child(3){ animation-delay:.1s }
+.fab-item:hover{ border-color:var(--green) }
+@keyframes fabItem{ to{ transform:none; opacity:1 } }
+
+.fab-ic{
+  width:30px; height:30px; flex:none;
+  display:grid; place-items:center;
+  background:var(--beige); border-radius:50%;
+  color:var(--green);
+}
+.fab-ic svg{ width:16px; height:16px; fill:currentColor }
+.fab-ic .ic-stroke{ fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round }
 
 /* ================================================================== квиз */
 
@@ -643,6 +744,7 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
   .gallery figure{ margin-bottom:14px }
   .reviews{ grid-template-columns:1fr 1fr }
   .price-groups{ grid-template-columns:1fr 1fr; gap:30px }
+  .pricecards{ grid-template-columns:1fr 1fr; gap:16px }
 }
 
 /* =============================================================== 900 px + */
@@ -670,6 +772,8 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
   .trust li{ font-size:13px }
 
   .sticky-cta{ display:none }
+  .fab{ right:28px; bottom:28px }
+  .fab-btn{ width:62px; height:62px }
 
   .section{ padding:96px var(--pad) }
   .lead{ font-size:17px; margin-bottom:38px }
@@ -680,6 +784,8 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
   .cat-note{ font-size:14px }
 
   .price-groups{ gap:40px }
+  .pricecards{ grid-template-columns:repeat(4, 1fr); gap:20px }
+  .pricecard h3{ font-size:26px }
   .price-cta{ grid-template-columns:1fr auto; align-items:center; justify-items:start }
   .price-cta p{ font-size:26px; max-width:20em }
 
@@ -690,7 +796,7 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
   .gallery figure{ margin-bottom:16px }
 
   .rev{ flex-basis:370px; padding:30px 28px }
-  .rev-doubt{ font-size:24px }
+  .rev-doubt{ font-size:14.5px; padding:10px 20px }
 
   .rev-nav{
     display:flex; gap:8px; justify-content:flex-end;

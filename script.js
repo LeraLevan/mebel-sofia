@@ -98,6 +98,37 @@
     check();
   })();
 
+  /* -------------------------------------------------- кружок связи (FAB) */
+
+  (function contactFab() {
+    var fab = document.getElementById('fab');
+    if (!fab) return;
+
+    var btn = document.getElementById('fabBtn');
+    var menu = document.getElementById('fabMenu');
+
+    function setOpen(open) {
+      fab.classList.toggle('is-open', open);
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setOpen(menu.hidden);
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!menu.hidden && !fab.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !menu.hidden) setOpen(false);
+    });
+
+    menu.addEventListener('click', function () { setOpen(false); });
+  })();
+
   /* ------------------------------------------------------ лента отзывов */
 
   (function reviews() {
@@ -208,6 +239,18 @@
       'Прихожая':         [[8,8,124,18], [8,8,18,52]],
       'Туалетный столик': [[46,8,48,16], {cx:70, cy:40, r:13}]
     },
+    'Прихожая': {
+      'Шкаф с зеркалом':      [[20,8,100,20]],
+      'Вешалка со скамьёй':   [[20,8,100,12], [26,20,54,10]],
+      'Шкаф, комод и зеркало':[[14,8,72,20], [92,8,42,16]],
+      'Пока не знаю':         [[20,8,100,20,'dash']]
+    },
+    'Столы и стулья': {
+      'Круглый стол':            [{cx:70, cy:50, r:26}, [40,14,16,10], [84,14,16,10], [40,76,16,10], [84,76,16,10]],
+      'Прямоугольный стол':      [[38,30,64,40], [44,14,16,10], [78,14,16,10], [44,76,16,10], [78,76,16,10]],
+      'Стол и стулья комплектом':[[38,30,64,40], [44,14,16,10], [78,14,16,10], [44,76,16,10], [78,76,16,10], [14,40,16,20], [110,40,16,20]],
+      'Пока не знаю':            [[38,30,64,40,'dash']]
+    },
     'Детская': {
       'Кровать':          [[40,30,60,46], [45,34,22,10], [71,34,22,10]],
       'Шкаф':             [[20,8,100,22]],
@@ -235,6 +278,14 @@
     'Шкафы и комоды':
       '<path class="plan-line" d="M34 12h72v72H34zM70 12v72"/>' +
       '<path class="plan-line" d="M64 46v8M76 46v8M40 84v6M100 84v6"/>',
+    'Прихожая':
+      '<path class="plan-line" d="M14 12h52v72H14zM40 12v72"/>' +
+      '<path class="plan-line" d="M78 12h48v30H78zM78 58h48v26H78z"/>' +
+      '<path class="plan-line" d="M34 46v8M46 46v8M90 50v8M102 50v8M114 50v8"/>',
+    'Столы и стулья':
+      '<path class="plan-line" d="M16 42h108M28 42v34M112 42v34"/>' +
+      '<path class="plan-line" d="M36 56h22v20H36zM36 56V30"/>' +
+      '<path class="plan-line" d="M82 56h22v20H82zM104 56V30"/>',
     'Детская':
       '<path class="plan-line" d="M24 14v72M116 14v72M24 36h92v10H24zM24 66h92v10H24z"/>' +
       '<path class="plan-line" d="M24 26h92M56 46v20M68 46v20M56 54h12"/>'
@@ -280,7 +331,7 @@
 
   /* ======================================================= шаги квиза */
 
-  var CATS = ['Кухня', 'Диван', 'Кровать', 'Матрас', 'Шкафы и комоды', 'Детская'];
+  var CATS = ['Кухня', 'Диван', 'Кровать', 'Матрас', 'Шкафы и комоды', 'Прихожая', 'Столы и стулья', 'Детская'];
 
   var STEP2 = {
     'Кухня':           { title: 'Какая форма кухни?',        kind: 'plan' },
@@ -288,6 +339,8 @@
     'Кровать':         { title: 'Что именно подобрать?',     kind: 'plan' },
     'Матрас':          { title: 'Какой размер матраса?',     kind: 'rows' },
     'Шкафы и комоды':  { title: 'Что нужно сделать?',        kind: 'plan' },
+    'Прихожая':        { title: 'Что нужно в прихожую?',     kind: 'plan' },
+    'Столы и стулья':  { title: 'Какой стол?',               kind: 'plan' },
     'Детская':         { title: 'Что нужно в детскую?',      kind: 'plan' }
   };
 
