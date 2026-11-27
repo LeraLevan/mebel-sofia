@@ -43,6 +43,9 @@
     catch (e) { return {}; }
   }
 
+  /* первый экран собирается при открытии страницы */
+  document.documentElement.classList.add('is-loaded');
+
   /* ------------------------------------------- шапка, появление блоков */
 
   var header = document.getElementById('siteHeader');
