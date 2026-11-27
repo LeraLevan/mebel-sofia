@@ -288,6 +288,39 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
 
 /* ----------------------------------------------------------------- цены */
 
+/* ------------------------------------------------------ расчёт по фото */
+
+.byphoto{
+  padding:28px 22px;
+  background:var(--beige);
+  border:1px solid var(--line); border-radius:var(--r-lg);
+  background-image:
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size:28px 28px, 28px 28px;
+}
+.byphoto .eyebrow{ margin-bottom:8px }
+.byphoto .h2{ margin-bottom:12px }
+.byphoto-text > p{ margin:0 0 20px; max-width:34em; color:var(--muted); font-size:15.5px }
+
+.byphoto-steps{
+  list-style:none; margin:0 0 24px; padding:0;
+  counter-reset:bp; display:grid; gap:12px;
+}
+.byphoto-steps li{
+  counter-increment:bp;
+  display:grid; grid-template-columns:28px 1fr; gap:12px; align-items:start;
+  font-size:14.5px; line-height:1.5;
+}
+.byphoto-steps li::before{
+  content:counter(bp);
+  width:26px; height:26px;
+  display:grid; place-items:center;
+  background:var(--green); color:var(--white);
+  border-radius:50%;
+  font:600 13px var(--sans);
+}
+
 .pricecards{ display:grid; gap:14px }
 
 .pricecard{
@@ -782,6 +815,9 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
   .cat-body{ padding:18px 20px 20px }
   .cat-name{ font-size:26px }
   .cat-note{ font-size:14px }
+
+  .byphoto{ padding:48px 44px }
+  .byphoto-steps{ grid-template-columns:repeat(3, 1fr); gap:20px; margin-bottom:30px }
 
   .price-groups{ gap:40px }
   .pricecards{ grid-template-columns:repeat(4, 1fr); gap:20px }
