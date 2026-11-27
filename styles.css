@@ -530,43 +530,49 @@ section[id]{ scroll-margin-top:calc(var(--head-h) + 10px) }
 .sticky-cta[hidden]{ display:none }
 /* ------------------------------- фирменный ползунок прокрутки (десктоп) */
 
-.scrollmark{ display:none }
+.scrollmark{
+  position:fixed; z-index:38;
+  right:6px; top:50%;
+  height:36vh;
+  width:30px;
+  transform:translateY(-50%);
+  pointer-events:none;
+}
+.scrollmark-rail{
+  position:absolute; left:50%; top:0; bottom:0;
+  width:1px; margin-left:-.5px;
+  background:linear-gradient(var(--gold), rgba(201,164,92,.18));
+}
+.scrollmark-rail::before{
+  content:""; position:absolute; left:-3px; right:-3px; top:0; height:1px;
+  background:var(--gold);
+}
+.scrollmark-rail::after{
+  content:""; position:absolute; left:-3px; right:-3px; bottom:0; height:1px;
+  background:rgba(201,164,92,.5);
+}
+.scrollmark-dot{
+  position:absolute; left:50%; top:0;
+  width:30px; height:30px; margin-left:-15px;
+  display:grid; place-items:center;
+  background:var(--green); color:var(--white);
+  border:1px solid var(--gold); border-radius:50%;
+  box-shadow:0 8px 20px -10px rgba(6,33,26,.9);
+  cursor:pointer; pointer-events:auto;
+  transition:transform .12s linear, background .2s;
+}
+.scrollmark-dot img{ width:15px; height:auto }
+
+/* на время открытого квиза стикер прячем */
+body.is-locked .scrollmark{ opacity:0; pointer-events:none }
 
 @media (min-width:900px){
-  .scrollmark{
-    position:fixed; z-index:38;
-    right:20px; top:50%;
-    height:min(46vh, 420px);
-    width:40px;
-    transform:translateY(-50%);
-    display:block; pointer-events:none;
-  }
-  .scrollmark-rail{
-    position:absolute; left:50%; top:0; bottom:0;
-    width:1px; margin-left:-.5px;
-    background:linear-gradient(var(--gold), rgba(201,164,92,.18));
-  }
-  /* засечки, как на размерной линейке с чертежа */
-  .scrollmark-rail::before{
-    content:""; position:absolute; left:-4px; right:-4px; top:0; height:1px;
-    background:var(--gold);
-  }
-  .scrollmark-rail::after{
-    content:""; position:absolute; left:-4px; right:-4px; bottom:0; height:1px;
-    background:rgba(201,164,92,.5);
-  }
-  .scrollmark-dot{
-    position:absolute; left:50%; top:0;
-    width:40px; height:40px; margin-left:-20px;
-    display:grid; place-items:center;
-    background:var(--green); color:var(--white);
-    border:1px solid var(--gold); border-radius:50%;
-    box-shadow:0 10px 24px -12px rgba(6,33,26,.9);
-    cursor:pointer; pointer-events:auto;
-    transition:transform .12s linear, background .2s;
-  }
+  .scrollmark{ right:20px; width:40px; height:min(46vh, 420px) }
+  .scrollmark-rail::before,
+  .scrollmark-rail::after{ left:-4px; right:-4px }
+  .scrollmark-dot{ width:40px; height:40px; margin-left:-20px }
   .scrollmark-dot:hover{ background:var(--green-dark) }
-  .scrollmark-dot img{ width:20px; height:auto }
+  .scrollmark-dot img{ width:20px }
 }
 
 /* ------------------------------------------------- кружок связи (FAB) */
