@@ -201,6 +201,35 @@
 
     window.addEventListener('resize', paint, { passive: true });
 
+    /* плавный сдвиг ленты своими руками: работает во всех браузерах */
+    function tween(from, to, ms, done) {
+      var start = Date.now();
+      var id = setInterval(function () {
+        var k = Math.min(1, (Date.now() - start) / ms);
+        track.scrollLeft = from + (to - from) * (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+        if (k === 1) { clearInterval(id); if (done) done(); }
+      }, 16);
+    }
+
+    /* при первом появлении лента чуть подаётся вбок: видно, что её листают */
+    if (!REDUCED && 'IntersectionObserver' in window) {
+      var nudged = false;
+      var watcher = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting || nudged) return;
+        nudged = true;
+        watcher.disconnect();
+        setTimeout(function () {
+          track.style.scrollSnapType = 'none';     /* иначе прилипание вернёт ленту сразу */
+          tween(0, 46, 420, function () {
+            setTimeout(function () {
+              tween(46, 0, 520, function () { track.style.scrollSnapType = ''; });
+            }, 260);
+          });
+        }, 420);
+      }, { threshold: .35 });
+      watcher.observe(track);
+    }
+
     /* перетаскивание мышью, чтобы лента листалась и на десктопе */
     var down = false, startX = 0, startLeft = 0, moved = 0;
 
